@@ -1,0 +1,730 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>221B – New Tab</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,700;0,900;1,400&family=IM+Fell+English:ital@0;1&family=Special+Elite&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #1a1410;
+    --paper: #2a2018;
+    --paper-light: #332a1a;
+    --ink: #c8b89a;
+    --ink-dim: #7a6a54;
+    --gold: #c9a84c;
+    --gold-dim: #8a6e30;
+    --red: #8b2020;
+    --cream: #e8d9b8;
+    --border: #4a3a24;
+    --shadow: rgba(0,0,0,0.6);
+    --accent: #c9a84c;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    font-family: 'IM Fell English', serif;
+    background-color: var(--bg);
+    color: var(--ink);
+    min-height: 100vh;
+    overflow-x: hidden;
+    position: relative;
+  }
+
+  /* Fog / texture overlay */
+  body::before {
+    content: '';
+    position: fixed; inset: 0;
+    background: 
+      radial-gradient(ellipse at 20% 50%, rgba(201,168,76,0.04) 0%, transparent 60%),
+      radial-gradient(ellipse at 80% 20%, rgba(139,32,32,0.05) 0%, transparent 50%),
+      url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.75' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='200' height='200' filter='url(%23n)' opacity='0.04'/%3E%3C/svg%3E");
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  /* Decorative corner elements */
+  .corner { position: fixed; width: 120px; height: 120px; opacity: 0.25; pointer-events: none; z-index: 1; }
+  .corner svg { width: 100%; height: 100%; }
+  .corner-tl { top: 0; left: 0; }
+  .corner-tr { top: 0; right: 0; transform: scaleX(-1); }
+  .corner-bl { bottom: 0; left: 0; transform: scaleY(-1); }
+  .corner-br { bottom: 0; right: 0; transform: scale(-1); }
+
+  .main-layout {
+    position: relative; z-index: 2;
+    display: grid;
+    grid-template-columns: 1fr 320px;
+    grid-template-rows: auto 1fr;
+    gap: 24px;
+    min-height: 100vh;
+    padding: 40px;
+    max-width: 1400px;
+    margin: 0 auto;
+  }
+
+  /* ── HEADER ── */
+  .header { grid-column: 1 / -1; display: flex; align-items: flex-start; justify-content: space-between; }
+
+  .clock-block { text-align: left; }
+  .time-display {
+    font-family: 'Playfair Display', serif;
+    font-size: 6rem;
+    font-weight: 900;
+    color: var(--cream);
+    line-height: 1;
+    letter-spacing: -2px;
+    text-shadow: 0 0 40px rgba(201,168,76,0.3);
+  }
+  .date-display {
+    font-family: 'Special Elite', cursive;
+    font-size: 1rem;
+    color: var(--ink-dim);
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    margin-top: 4px;
+  }
+
+  .brand {
+    text-align: right;
+    border-left: 1px solid var(--border);
+    padding-left: 28px;
+    margin-left: 28px;
+  }
+  .brand-name {
+    font-family: 'Playfair Display', serif;
+    font-size: 1.8rem;
+    font-style: italic;
+    color: var(--gold);
+    letter-spacing: 0.05em;
+  }
+  .brand-sub {
+    font-family: 'Special Elite', cursive;
+    font-size: 0.7rem;
+    color: var(--ink-dim);
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+  }
+  .pipe-icon { font-size: 2rem; color: var(--ink-dim); margin-top: 6px; }
+
+  /* Divider */
+  .divider {
+    grid-column: 1 / -1;
+    border: none;
+    height: 1px;
+    background: linear-gradient(90deg, transparent, var(--gold-dim), var(--border), transparent);
+    margin: -12px 0;
+  }
+
+  /* ── LEFT COLUMN ── */
+  .left-col { display: flex; flex-direction: column; gap: 20px; }
+
+  /* Search */
+  .search-panel {
+    background: var(--paper);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    padding: 18px 22px;
+    position: relative;
+  }
+  .search-panel::before {
+    content: '— Deduktion —';
+    position: absolute; top: -10px; left: 20px;
+    font-family: 'Special Elite', cursive;
+    font-size: 0.65rem;
+    color: var(--gold-dim);
+    background: var(--paper);
+    padding: 0 8px;
+    letter-spacing: 0.15em;
+  }
+  .search-row { display: flex; gap: 10px; align-items: center; }
+  .search-engine-btn {
+    background: none; border: 1px solid var(--border); border-radius: 3px;
+    color: var(--ink-dim); padding: 8px 10px; cursor: pointer;
+    font-family: 'Special Elite', cursive; font-size: 0.75rem; letter-spacing: 0.1em;
+    transition: all 0.2s; white-space: nowrap;
+  }
+  .search-engine-btn:hover, .search-engine-btn.active { border-color: var(--gold); color: var(--gold); }
+  .search-input-wrap { flex: 1; position: relative; }
+  .search-input {
+    width: 100%; background: var(--paper-light);
+    border: 1px solid var(--border); border-radius: 3px;
+    color: var(--cream); padding: 10px 40px 10px 16px;
+    font-family: 'IM Fell English', serif; font-size: 1rem;
+    outline: none; transition: border-color 0.2s;
+  }
+  .search-input::placeholder { color: var(--ink-dim); font-style: italic; }
+  .search-input:focus { border-color: var(--gold); }
+  .search-go {
+    position: absolute; right: 10px; top: 50%; transform: translateY(-50%);
+    background: none; border: none; color: var(--gold-dim); cursor: pointer;
+    font-size: 1.1rem; transition: color 0.2s;
+  }
+  .search-go:hover { color: var(--gold); }
+  .search-engines { display: flex; gap: 6px; margin-top: 10px; }
+
+  /* Links */
+  .links-panel {
+    background: var(--paper);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    padding: 18px 22px;
+    position: relative;
+    flex: 1;
+  }
+  .links-panel::before {
+    content: '— Schnellzugriff —';
+    position: absolute; top: -10px; left: 20px;
+    font-family: 'Special Elite', cursive;
+    font-size: 0.65rem;
+    color: var(--gold-dim);
+    background: var(--paper);
+    padding: 0 8px;
+    letter-spacing: 0.15em;
+  }
+  .links-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: 10px; }
+  .link-card {
+    background: var(--paper-light);
+    border: 1px solid var(--border);
+    border-radius: 3px;
+    padding: 12px 10px;
+    text-decoration: none;
+    color: var(--ink);
+    display: flex; flex-direction: column; align-items: center; gap: 6px;
+    transition: all 0.2s; cursor: pointer; font-size: 0.85rem;
+    font-family: 'IM Fell English', serif; text-align: center;
+  }
+  .link-card:hover { border-color: var(--gold); color: var(--cream); background: #3a2e1c; }
+  .link-icon { font-size: 1.4rem; }
+  .link-label { font-size: 0.78rem; color: var(--ink-dim); }
+  .link-card:hover .link-label { color: var(--ink); }
+
+  .add-link-btn {
+    background: none;
+    border: 1px dashed var(--border);
+    border-radius: 3px;
+    padding: 12px 10px;
+    color: var(--ink-dim);
+    display: flex; flex-direction: column; align-items: center; gap: 6px;
+    cursor: pointer; font-size: 1.4rem;
+    transition: all 0.2s; width: 100%;
+  }
+  .add-link-btn:hover { border-color: var(--gold-dim); color: var(--gold-dim); }
+  .add-link-btn span { font-size: 0.72rem; font-family: 'Special Elite', cursive; letter-spacing: 0.1em; }
+
+  /* ── RIGHT COLUMN ── */
+  .right-col { display: flex; flex-direction: column; gap: 20px; }
+
+  /* Notes / Todo */
+  .notes-panel {
+    background: var(--paper);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    padding: 18px 22px;
+    position: relative; flex: 1;
+  }
+  .notes-panel::before {
+    content: '— Notizen & Fälle —';
+    position: absolute; top: -10px; left: 20px;
+    font-family: 'Special Elite', cursive;
+    font-size: 0.65rem;
+    color: var(--gold-dim);
+    background: var(--paper);
+    padding: 0 8px;
+    letter-spacing: 0.15em;
+  }
+  .todo-input-row { display: flex; gap: 8px; margin-bottom: 12px; }
+  .todo-input {
+    flex: 1; background: var(--paper-light);
+    border: 1px solid var(--border); border-radius: 3px;
+    color: var(--cream); padding: 8px 12px;
+    font-family: 'IM Fell English', serif; font-size: 0.9rem;
+    outline: none; transition: border-color 0.2s;
+  }
+  .todo-input::placeholder { color: var(--ink-dim); font-style: italic; }
+  .todo-input:focus { border-color: var(--gold); }
+  .todo-add {
+    background: var(--paper-light); border: 1px solid var(--border); border-radius: 3px;
+    color: var(--gold-dim); padding: 8px 12px; cursor: pointer;
+    font-size: 1rem; transition: all 0.2s;
+  }
+  .todo-add:hover { border-color: var(--gold); color: var(--gold); }
+
+  .todo-list { list-style: none; display: flex; flex-direction: column; gap: 4px; max-height: 280px; overflow-y: auto; }
+  .todo-list::-webkit-scrollbar { width: 4px; }
+  .todo-list::-webkit-scrollbar-track { background: var(--paper); }
+  .todo-list::-webkit-scrollbar-thumb { background: var(--border); border-radius: 2px; }
+
+  .todo-item {
+    display: flex; align-items: center; gap: 10px;
+    padding: 8px 10px;
+    border-radius: 3px;
+    border: 1px solid transparent;
+    transition: all 0.2s; cursor: default;
+  }
+  .todo-item:hover { background: var(--paper-light); border-color: var(--border); }
+  .todo-check {
+    width: 14px; height: 14px; border: 1px solid var(--gold-dim);
+    border-radius: 2px; flex-shrink: 0; cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+    transition: all 0.2s; color: var(--gold); font-size: 0.7rem;
+  }
+  .todo-check:hover { border-color: var(--gold); }
+  .todo-text { flex: 1; font-size: 0.88rem; color: var(--ink); transition: all 0.2s; }
+  .todo-item.done .todo-text { text-decoration: line-through; color: var(--ink-dim); }
+  .todo-item.done .todo-check { background: var(--gold-dim); border-color: var(--gold-dim); }
+  .todo-del {
+    background: none; border: none; color: transparent; cursor: pointer;
+    font-size: 0.8rem; transition: color 0.2s;
+  }
+  .todo-item:hover .todo-del { color: var(--red); }
+
+  .notepad-area {
+    margin-top: 14px;
+    border-top: 1px solid var(--border);
+    padding-top: 14px;
+  }
+  .notepad-label {
+    font-family: 'Special Elite', cursive; font-size: 0.65rem;
+    color: var(--ink-dim); letter-spacing: 0.15em; text-transform: uppercase; margin-bottom: 8px;
+  }
+  .notepad {
+    width: 100%; background: var(--paper-light);
+    border: 1px solid var(--border); border-radius: 3px;
+    color: var(--ink); padding: 10px 12px;
+    font-family: 'IM Fell English', serif; font-size: 0.88rem;
+    line-height: 1.6; resize: none; outline: none;
+    transition: border-color 0.2s; min-height: 100px;
+  }
+  .notepad:focus { border-color: var(--gold); }
+  .notepad::placeholder { color: var(--ink-dim); font-style: italic; }
+
+  /* Settings panel */
+  .settings-panel {
+    background: var(--paper);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    padding: 18px 22px;
+    position: relative;
+  }
+  .settings-panel::before {
+    content: '— Einstellungen —';
+    position: absolute; top: -10px; left: 20px;
+    font-family: 'Special Elite', cursive;
+    font-size: 0.65rem;
+    color: var(--gold-dim);
+    background: var(--paper);
+    padding: 0 8px;
+    letter-spacing: 0.15em;
+  }
+  .settings-row { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; }
+  .settings-row:last-child { margin-bottom: 0; }
+  .settings-label { font-size: 0.82rem; color: var(--ink-dim); font-family: 'Special Elite', cursive; letter-spacing: 0.1em; }
+  .theme-swatches { display: flex; gap: 6px; }
+  .swatch {
+    width: 20px; height: 20px; border-radius: 50%; cursor: pointer;
+    border: 2px solid transparent; transition: all 0.2s;
+  }
+  .swatch:hover, .swatch.active { border-color: var(--cream); }
+  .swatch-victorian { background: #1a1410; }
+  .swatch-midnight { background: #0d1520; }
+  .swatch-foggy { background: #1a1a20; }
+  .swatch-sepia { background: #1c1408; }
+
+  .font-size-row { display: flex; gap: 6px; }
+  .font-btn {
+    background: var(--paper-light); border: 1px solid var(--border); border-radius: 3px;
+    color: var(--ink-dim); padding: 4px 10px; cursor: pointer;
+    font-family: 'Special Elite', cursive; font-size: 0.75rem;
+    transition: all 0.2s;
+  }
+  .font-btn:hover, .font-btn.active { border-color: var(--gold); color: var(--gold); }
+
+  /* Quote strip */
+  .quote-strip {
+    grid-column: 1 / -1;
+    text-align: center;
+    padding: 10px 0 0;
+    font-family: 'Playfair Display', serif;
+    font-style: italic;
+    font-size: 0.85rem;
+    color: var(--ink-dim);
+    letter-spacing: 0.05em;
+    opacity: 0.7;
+  }
+
+  /* Modal */
+  .modal-overlay {
+    display: none; position: fixed; inset: 0;
+    background: rgba(0,0,0,0.7); z-index: 100;
+    align-items: center; justify-content: center;
+  }
+  .modal-overlay.open { display: flex; }
+  .modal {
+    background: var(--paper);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    padding: 28px 32px;
+    width: 380px;
+    position: relative;
+  }
+  .modal-title {
+    font-family: 'Playfair Display', serif;
+    font-size: 1.2rem; color: var(--cream); margin-bottom: 18px;
+  }
+  .modal input {
+    width: 100%; background: var(--paper-light);
+    border: 1px solid var(--border); border-radius: 3px;
+    color: var(--cream); padding: 10px 12px; margin-bottom: 10px;
+    font-family: 'IM Fell English', serif; font-size: 0.9rem; outline: none;
+    transition: border-color 0.2s;
+  }
+  .modal input:focus { border-color: var(--gold); }
+  .modal input::placeholder { color: var(--ink-dim); font-style: italic; }
+  .modal-btns { display: flex; gap: 10px; justify-content: flex-end; margin-top: 6px; }
+  .modal-btn {
+    padding: 8px 18px; border-radius: 3px; cursor: pointer;
+    font-family: 'Special Elite', cursive; font-size: 0.8rem; letter-spacing: 0.1em;
+    transition: all 0.2s;
+  }
+  .modal-btn-cancel { background: none; border: 1px solid var(--border); color: var(--ink-dim); }
+  .modal-btn-cancel:hover { border-color: var(--red); color: var(--red); }
+  .modal-btn-save { background: var(--gold-dim); border: 1px solid var(--gold); color: var(--bg); }
+  .modal-btn-save:hover { background: var(--gold); }
+
+  /* Animations */
+  @keyframes fadeIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+  .main-layout > * { animation: fadeIn 0.5s ease both; }
+  .header { animation-delay: 0s; }
+  .left-col { animation-delay: 0.1s; }
+  .right-col { animation-delay: 0.15s; }
+
+  /* Themes */
+  body.theme-midnight { --bg: #0d1520; --paper: #111e2e; --paper-light: #162538; --ink: #a0b8d0; --ink-dim: #5a7090; --gold: #6a9fd8; --gold-dim: #3a6090; --border: #1e3050; --cream: #d0e4f0; }
+  body.theme-foggy { --bg: #14141c; --paper: #1c1c28; --paper-light: #242434; --ink: #b0a8c8; --ink-dim: #6a6080; --gold: #9080c0; --gold-dim: #604880; --border: #302840; --cream: #e0d8f4; }
+  body.theme-sepia { --bg: #1c1408; --paper: #261c0e; --paper-light: #302410; --ink: #c8a878; --ink-dim: #806848; --gold: #d4943c; --gold-dim: #9a6824; --border: #4a3418; --cream: #f0d890; }
+</style>
+</head>
+<body>
+
+<!-- Corner ornaments -->
+<div class="corner corner-tl">
+  <svg viewBox="0 0 120 120" fill="none" stroke="currentColor" stroke-width="1" color="#c9a84c">
+    <path d="M10,10 L10,80 Q10,110 40,110 L110,110"/>
+    <path d="M10,10 L30,10 M10,10 L10,30"/>
+    <circle cx="10" cy="10" r="3" fill="#c9a84c"/>
+    <path d="M20,20 L20,75 Q20,100 45,100 L100,100" opacity="0.4"/>
+  </svg>
+</div>
+<div class="corner corner-tr"></div>
+<div class="corner corner-bl"></div>
+<div class="corner corner-br"></div>
+
+<div class="main-layout">
+
+  <!-- HEADER -->
+  <header class="header">
+    <div class="clock-block">
+      <div class="time-display" id="clock">00:00</div>
+      <div class="date-display" id="date-str">Montag, 1. Januar</div>
+    </div>
+    <div style="display:flex;align-items:center;gap:0">
+      <div class="brand">
+        <div class="brand-name">221B</div>
+        <div class="brand-sub">Baker Street · London</div>
+        <div class="pipe-icon">⌬</div>
+      </div>
+    </div>
+  </header>
+
+  <hr class="divider">
+
+  <!-- LEFT COLUMN -->
+  <div class="left-col">
+
+    <!-- Search -->
+    <div class="search-panel">
+      <div class="search-row">
+        <div class="search-input-wrap">
+          <input class="search-input" id="searchInput" type="text" placeholder="Ihre Deduktion, bitte…" />
+          <button class="search-go" onclick="doSearch()">⏎</button>
+        </div>
+      </div>
+      <div class="search-engines" id="engineBtns">
+        <button class="search-engine-btn active" data-engine="google" onclick="selectEngine(this)">Google</button>
+        <button class="search-engine-btn" data-engine="ddg" onclick="selectEngine(this)">DuckDuckGo</button>
+        <button class="search-engine-btn" data-engine="bing" onclick="selectEngine(this)">Bing</button>
+        <button class="search-engine-btn" data-engine="wiki" onclick="selectEngine(this)">Wikipedia</button>
+      </div>
+    </div>
+
+    <!-- Links -->
+    <div class="links-panel">
+      <div class="links-grid" id="linksGrid"></div>
+    </div>
+
+  </div>
+
+  <!-- RIGHT COLUMN -->
+  <div class="right-col">
+
+    <!-- Notes & Todos -->
+    <div class="notes-panel">
+      <div class="todo-input-row">
+        <input class="todo-input" id="todoInput" type="text" placeholder="Neuer Fall hinzufügen…" />
+        <button class="todo-add" onclick="addTodo()">+</button>
+      </div>
+      <ul class="todo-list" id="todoList"></ul>
+      <div class="notepad-area">
+        <div class="notepad-label">Notizblock</div>
+        <textarea class="notepad" id="notepad" rows="5" placeholder="Elementar, mein lieber Watson…"></textarea>
+      </div>
+    </div>
+
+    <!-- Settings -->
+    <div class="settings-panel">
+      <div class="settings-row">
+        <span class="settings-label">Thema</span>
+        <div class="theme-swatches">
+          <div class="swatch swatch-victorian active" title="Viktorianisch" onclick="setTheme('victorian',this)"></div>
+          <div class="swatch swatch-midnight" title="Mitternacht" onclick="setTheme('midnight',this)"></div>
+          <div class="swatch swatch-foggy" title="Nebel" onclick="setTheme('foggy',this)"></div>
+          <div class="swatch swatch-sepia" title="Sepia" onclick="setTheme('sepia',this)"></div>
+        </div>
+      </div>
+      <div class="settings-row">
+        <span class="settings-label">Uhrzeit</span>
+        <div class="font-size-row">
+          <button class="font-btn active" onclick="setClockSize('large',this)">Groß</button>
+          <button class="font-btn" onclick="setClockSize('medium',this)">Mittel</button>
+          <button class="font-btn" onclick="setClockSize('small',this)">Klein</button>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- Quote -->
+  <div class="quote-strip" id="quoteStrip"></div>
+
+</div>
+
+<!-- Add Link Modal -->
+<div class="modal-overlay" id="modalOverlay">
+  <div class="modal">
+    <div class="modal-title">Lesezeichen hinzufügen</div>
+    <input type="text" id="newLinkName" placeholder="Name (z.B. GitHub)" />
+    <input type="url" id="newLinkUrl" placeholder="URL (https://…)" />
+    <input type="text" id="newLinkIcon" placeholder="Emoji als Icon (z.B. 🔎)" />
+    <div class="modal-btns">
+      <button class="modal-btn modal-btn-cancel" onclick="closeModal()">Abbrechen</button>
+      <button class="modal-btn modal-btn-save" onclick="saveLink()">Speichern</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ── CLOCK ──
+function updateClock() {
+  const now = new Date();
+  const h = String(now.getHours()).padStart(2,'0');
+  const m = String(now.getMinutes()).padStart(2,'0');
+  document.getElementById('clock').textContent = h + ':' + m;
+  const days = ['Sonntag','Montag','Dienstag','Mittwoch','Donnerstag','Freitag','Samstag'];
+  const months = ['Januar','Februar','März','April','Mai','Juni','Juli','August','September','Oktober','November','Dezember'];
+  document.getElementById('date-str').textContent =
+    days[now.getDay()] + ', ' + now.getDate() + '. ' + months[now.getMonth()] + ' ' + now.getFullYear();
+}
+updateClock(); setInterval(updateClock, 1000);
+
+// ── QUOTES ──
+const quotes = [
+  '"Das Spiel ist eröffnet." — Sherlock Holmes',
+  '"Wenn man das Unmögliche eliminiert, muss das, was bleibt, die Wahrheit sein."',
+  '"Die Welt ist voll offensichtlicher Dinge, die niemand je bemerkt."',
+  '"Elementar, mein lieber Watson."',
+  '"Ein Geist ohne Beschäftigung ist eine gefährliche Sache."',
+  '"Es gibt nichts Täuschenderes als eine offensichtliche Tatsache."',
+];
+document.getElementById('quoteStrip').textContent = quotes[Math.floor(Math.random()*quotes.length)];
+
+// ── SEARCH ──
+const engines = {
+  google: 'https://www.google.com/search?q=',
+  ddg: 'https://duckduckgo.com/?q=',
+  bing: 'https://www.bing.com/search?q=',
+  wiki: 'https://de.wikipedia.org/wiki/Special:Search?search='
+};
+let currentEngine = localStorage.getItem('engine') || 'google';
+
+function selectEngine(btn) {
+  document.querySelectorAll('.search-engine-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  currentEngine = btn.dataset.engine;
+  localStorage.setItem('engine', currentEngine);
+}
+
+function doSearch() {
+  const q = document.getElementById('searchInput').value.trim();
+  if (q) window.open(engines[currentEngine] + encodeURIComponent(q), '_self');
+}
+
+document.getElementById('searchInput').addEventListener('keydown', e => {
+  if (e.key === 'Enter') doSearch();
+});
+
+// restore engine
+document.querySelectorAll('.search-engine-btn').forEach(b => {
+  if (b.dataset.engine === currentEngine) b.classList.add('active');
+  else b.classList.remove('active');
+});
+
+// ── LINKS ──
+const defaultLinks = [
+  { name: 'E-Mail', url: 'https://mail.google.com', icon: '✉️' },
+  { name: 'YouTube', url: 'https://youtube.com', icon: '▶️' },
+  { name: 'GitHub', url: 'https://github.com', icon: '🐱' },
+  { name: 'Reddit', url: 'https://reddit.com', icon: '👽' },
+  { name: 'Maps', url: 'https://maps.google.com', icon: '🗺️' },
+  { name: 'Kalender', url: 'https://calendar.google.com', icon: '📅' },
+];
+
+function loadLinks() {
+  return JSON.parse(localStorage.getItem('links') || JSON.stringify(defaultLinks));
+}
+function saveLinks(links) { localStorage.setItem('links', JSON.stringify(links)); }
+
+function renderLinks() {
+  const links = loadLinks();
+  const grid = document.getElementById('linksGrid');
+  grid.innerHTML = '';
+  links.forEach((l, i) => {
+    const card = document.createElement('a');
+    card.className = 'link-card';
+    card.href = l.url;
+    card.target = '_blank';
+    card.innerHTML = `<span class="link-icon">${l.icon}</span><span>${l.name}</span>`;
+    card.addEventListener('contextmenu', e => { e.preventDefault(); removeLink(i); });
+    grid.appendChild(card);
+  });
+  const addBtn = document.createElement('button');
+  addBtn.className = 'add-link-btn';
+  addBtn.innerHTML = '<span>+</span><span>Hinzufügen</span>';
+  addBtn.onclick = () => document.getElementById('modalOverlay').classList.add('open');
+  grid.appendChild(addBtn);
+}
+renderLinks();
+
+function removeLink(i) {
+  if (!confirm('Lesezeichen entfernen?')) return;
+  const links = loadLinks();
+  links.splice(i, 1);
+  saveLinks(links);
+  renderLinks();
+}
+
+function closeModal() {
+  document.getElementById('modalOverlay').classList.remove('open');
+  document.getElementById('newLinkName').value = '';
+  document.getElementById('newLinkUrl').value = '';
+  document.getElementById('newLinkIcon').value = '';
+}
+function saveLink() {
+  const name = document.getElementById('newLinkName').value.trim();
+  const url = document.getElementById('newLinkUrl').value.trim();
+  const icon = document.getElementById('newLinkIcon').value.trim() || '🔗';
+  if (!name || !url) return;
+  const links = loadLinks();
+  links.push({ name, url, icon });
+  saveLinks(links);
+  renderLinks();
+  closeModal();
+}
+document.getElementById('modalOverlay').addEventListener('click', e => {
+  if (e.target === e.currentTarget) closeModal();
+});
+
+// ── TODOS ──
+function loadTodos() { return JSON.parse(localStorage.getItem('todos') || '[]'); }
+function saveTodos(t) { localStorage.setItem('todos', JSON.stringify(t)); }
+
+function renderTodos() {
+  const todos = loadTodos();
+  const list = document.getElementById('todoList');
+  list.innerHTML = '';
+  todos.forEach((t, i) => {
+    const li = document.createElement('li');
+    li.className = 'todo-item' + (t.done ? ' done' : '');
+    li.innerHTML = `
+      <div class="todo-check" onclick="toggleTodo(${i})">${t.done ? '✓' : ''}</div>
+      <span class="todo-text">${t.text}</span>
+      <button class="todo-del" onclick="deleteTodo(${i})">✕</button>`;
+    list.appendChild(li);
+  });
+}
+renderTodos();
+
+function addTodo() {
+  const inp = document.getElementById('todoInput');
+  const text = inp.value.trim();
+  if (!text) return;
+  const todos = loadTodos();
+  todos.unshift({ text, done: false });
+  saveTodos(todos); renderTodos();
+  inp.value = '';
+}
+document.getElementById('todoInput').addEventListener('keydown', e => {
+  if (e.key === 'Enter') addTodo();
+});
+function toggleTodo(i) {
+  const todos = loadTodos();
+  todos[i].done = !todos[i].done;
+  saveTodos(todos); renderTodos();
+}
+function deleteTodo(i) {
+  const todos = loadTodos();
+  todos.splice(i, 1);
+  saveTodos(todos); renderTodos();
+}
+
+// ── NOTEPAD ──
+const notepad = document.getElementById('notepad');
+notepad.value = localStorage.getItem('notepad') || '';
+notepad.addEventListener('input', () => localStorage.setItem('notepad', notepad.value));
+
+// ── THEMES ──
+function setTheme(name, el) {
+  document.body.className = name === 'victorian' ? '' : 'theme-' + name;
+  document.querySelectorAll('.swatch').forEach(s => s.classList.remove('active'));
+  el.classList.add('active');
+  localStorage.setItem('theme', name);
+}
+const savedTheme = localStorage.getItem('theme');
+if (savedTheme && savedTheme !== 'victorian') {
+  document.body.classList.add('theme-' + savedTheme);
+  document.querySelectorAll('.swatch').forEach(s => s.classList.remove('active'));
+  document.querySelector('.swatch-' + savedTheme)?.classList.add('active');
+}
+
+// ── CLOCK SIZE ──
+function setClockSize(size, btn) {
+  const sizes = { large: '6rem', medium: '4rem', small: '2.8rem' };
+  document.getElementById('clock').style.fontSize = sizes[size];
+  document.querySelectorAll('.font-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  localStorage.setItem('clockSize', size);
+}
+const savedSize = localStorage.getItem('clockSize');
+if (savedSize) {
+  const sizes = { large: '6rem', medium: '4rem', small: '2.8rem' };
+  document.getElementById('clock').style.fontSize = sizes[savedSize];
+  document.querySelectorAll('.font-btn').forEach(b => {
+    b.classList.toggle('active', b.textContent.toLowerCase().includes(
+      savedSize === 'large' ? 'groß' : savedSize === 'medium' ? 'mittel' : 'klein'
+    ));
+  });
+}
+</script>
+</body>
+</html>
